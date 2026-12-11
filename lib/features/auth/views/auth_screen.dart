@@ -31,7 +31,9 @@ class _AuthScreenState extends State<AuthScreen> {
 
   Future<void> _verify() async {
     final ok = await widget.vm.verifyOtp(_otp.text.trim());
-    if (ok && mounted) Navigator.of(context).pop(true);
+    if (ok && mounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+    }
   }
 
   Widget _otpForm(BuildContext context) {

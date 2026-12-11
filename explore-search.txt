@@ -1,0 +1,27 @@
+lib/app.dart:15:    required this.universities,
+lib/app.dart:20:  final UniversityViewModel universities;
+lib/app.dart:60:      universities: widget.universities,
+lib/features/ai/repositories/ai_repository.dart:23:    if (data is! Map || data['universities'] is! List) {
+lib/features/ai/repositories/ai_repository.dart:26:    return (data['universities'] as List)
+lib/features/ai/viewmodels/ai_matches_viewmodel.dart:9:  List<AiUniversity> universities = [];
+lib/features/ai/viewmodels/ai_matches_viewmodel.dart:23:        universities = await repository.matches();
+lib/features/ai/viewmodels/ai_matches_viewmodel.dart:25:        universities = [];
+lib/features/ai/viewmodels/ai_matches_viewmodel.dart:50:      universities = [];
+lib/features/ai/views/ai_matches_screen.dart:90:      if (vm.loading && vm.universities.isEmpty) {
+lib/features/ai/views/ai_matches_screen.dart:129:          if (!vm.loading && vm.error == null && vm.universities.isEmpty &&
+lib/features/ai/views/ai_matches_screen.dart:133:          for (final u in vm.universities.take(preview ? 3 : 8)) _university(context, u),
+lib/features/ai/views/ai_matches_screen.dart:134:          if (vm.universities.isNotEmpty)
+lib/features/dashboard/views/dashboard_screen.dart:9:import '../../discovery/views/university_search_screen.dart';
+lib/features/dashboard/views/dashboard_screen.dart:20:    required this.universities, this.onProfileChanged});
+lib/features/dashboard/views/dashboard_screen.dart:23:  final UniversityViewModel universities;
+lib/features/dashboard/views/dashboard_screen.dart:156:      1 => UniversitySearchScreen(vm: widget.universities, profileRepository: widget.profile),
+lib/features/discovery/repositories/professor_repository.dart:13:  ProfessorRepository():_dio=Dio(BaseOptions(baseUrl:'https://api.openalex.org',
+lib/features/discovery/repositories/university_repository.dart:14:          baseUrl: 'https://api.openalex.org',
+lib/features/discovery/repositories/university_repository.dart:34:    final universities = records
+lib/features/discovery/repositories/university_repository.dart:41:      universities,
+lib/features/discovery/repositories/university_repository.dart:43:      (meta['count'] as num?)?.toInt() ?? universities.length,
+lib/features/discovery/views/university_search_screen.dart:142:      appBar: AppBar(title: const Text('Universities in China')),
+lib/features/discovery/views/university_search_screen.dart:166:            const Text('Explore research universities and connect with researchers.',
+lib/features/discovery/views/university_search_screen.dart:217:                  child: Center(child: Text('No universities found. Try another name.'))),
+lib/features/discovery/views/university_search_screen.dart:227:                  label: const Text('Load more universities'),
+lib/main.dart:17:    profile:ProfileRepository(api),universities:UniversityViewModel(UniversityRepository())));

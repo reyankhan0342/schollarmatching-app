@@ -1,0 +1,193 @@
+import 'package:flutter/material.dart';
+
+import '../../ai/repositories/ai_repository.dart';
+import '../../ai/viewmodels/ai_matches_viewmodel.dart';
+import '../../ai/views/ai_matches_screen.dart';
+import '../../ai/views/profile_setup_screen.dart';
+import '../../auth/viewmodels/auth_viewmodel.dart';
+import '../../discovery/viewmodels/university_viewmodel.dart';
+import '../../discovery/views/university_search_screen.dart';
+import '../../outreach/repositories/outreach_repository.dart';
+import '../../outreach/viewmodels/outreach_viewmodel.dart';
+import '../../outreach/views/outreach_screen.dart';
+import '../../profile/repositories/profile_repository.dart';
+import '../../profile/views/account_settings_screen.dart';
+import '../../profile/views/cv_screen.dart';
+
+/// The simplified 5-tab testing dashboard. No unrelated publication/certificate cards.
+class DashboardScreen extends StatefulWidget {
+  const DashboardScreen({super.key, required this.auth, required this.profile,
+    required this.universities, this.onProfileChanged});
+  final AuthViewModel auth;
+  final ProfileRepository profile;
+  final UniversityViewModel universities;
+  final VoidCallback? onProfileChanged;
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  int _tab = 0;
+  late final AiMatchesViewModel _matches;
+  late final OutreachViewModel _outreach;
+
+  @override
+  void initState() {
+    super.initState();
+    _matches = AiMatchesViewModel(AiRepository(widget.profile.api));
+    _outreach = OutreachViewModel(OutreachRepository(widget.profile.api));
+    _matches.load(); // Automatically match full profile after AI consent is granted.
+  }
+
+  Future<void> _editProfile() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (routeContext) => ProfileSetupScreen(
+        profile: widget.profile,
+        ai: AiRepository(widget.profile.api),
+        editing: true,
+        onFinished: () => Navigator.of(routeContext).pop(),
+      ),
+    ));
+    if (!mounted) return;
+    widget.onProfileChanged?.call();
+    _matches.load();
+  }
+
+  Widget _home() {
+    final name = widget.auth.user?.name ?? 'Student';
+    return Column(children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(20, 25, 20, 23),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(colors: [Color(0xFF1D4ED8), Color(0xFF7C3AED)]),
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(25)),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('YOUR RESEARCH JOURNEY',
+              style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700,
+                  fontSize: 11, letterSpacing: 1)),
+          const SizedBox(height: 10),
+          Text('Welcome, ${name.split(' ').first}!',
+            style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 7),
+          const Text('AI university and researcher matching based on your profile, academic background and CV.',
+              style: TextStyle(color: Colors.white, fontSize: 13)),
+          const SizedBox(height: 13),
+          Wrap(spacing: 10, children: [
+            FilledButton.tonalIcon(onPressed: () => _selectTab(1),
+              icon: const Icon(Icons.travel_explore_outlined), label: const Text('Explore')),
+            FilledButton.tonalIcon(onPressed: _editProfile,
+              icon: const Icon(Icons.edit_outlined), label: const Text('Edit profile')),
+          ]),
+        ]),
+      ),
+      Expanded(child: AiMatchesScreen(vm: _matches, preview: true)),
+      Padding(padding: const EdgeInsets.only(bottom: 8),
+        child: TextButton.icon(onPressed: () => _selectTab(2),
+          icon: const Icon(Icons.auto_awesome), label: const Text('See all AI matches'))),
+    ]);
+  }
+
+  void _selectTab(int index) {
+    setState(() => _tab = index);
+    if (index == 2) _matches.openAll();
+  }
+
+  Widget _profile() {
+    final user = widget.auth.user;
+    return ListView(padding: const EdgeInsets.all(18), children: [
+      const SizedBox(height: 12),
+      CircleAvatar(radius: 36, child: Text(
+        user?.name.isNotEmpty == true ? user!.name.substring(0, 1).toUpperCase() : 'S',
+        style: const TextStyle(fontSize: 30))),
+      const SizedBox(height: 13),
+      Text(user?.name ?? 'Student', textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.titleLarge),
+      Text(user?.email ?? '', textAlign: TextAlign.center),
+      const SizedBox(height: 22),
+      Card(child: Column(children: [
+        ListTile(leading: const Icon(Icons.edit_note_rounded), title: const Text('Personal / Education / Proposal'),
+          subtitle: const Text('Edit the four matching profile steps'),
+          trailing: const Icon(Icons.chevron_right), onTap: _editProfile),
+        const Divider(height: 1),
+        ListTile(leading: const Icon(Icons.picture_as_pdf_outlined),
+          title: const Text('My CV'), trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => CvScreen(repository: widget.profile)));
+            if (mounted) { widget.onProfileChanged?.call(); _matches.load(); }
+          }),
+        const Divider(height: 1),
+        SwitchListTile.adaptive(
+          secondary: const Icon(Icons.privacy_tip_outlined),
+          title: const Text('AI profile analysis'),
+          subtitle: const Text('Allow profile-based university research matching'),
+          value: _matches.readiness?.aiConsent ?? false,
+          onChanged: (enabled) async {
+            if (enabled) {
+              final agree = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
+                title: const Text('Enable research matching?'),
+                content: const Text('ScholarMatch will use your saved education and research profile to rank Chinese institutions. AI email drafting may use a separate provider. You can turn this off later.'),
+                actions: [
+                  TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                  FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Allow')),
+                ]));
+              if (agree == true) await _matches.allowAi();
+            } else {
+              await _matches.disallowAi();
+            }
+            if (mounted) setState(() {});
+          }),
+      ])),
+      const SizedBox(height: 14),
+      Card(child: ListTile(leading: const Icon(Icons.manage_accounts_outlined),
+        title: const Text('Account settings'), trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => AccountSettingsScreen(repository: widget.profile, auth: widget.auth))))),
+      const SizedBox(height: 14),
+      OutlinedButton.icon(onPressed: widget.auth.logout,
+        icon: const Icon(Icons.logout), label: const Text('Sign out')),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = ['Home', 'Explore', 'Matches', 'Outreach', 'Profile'];
+    final page = switch (_tab) {
+      0 => _home(),
+      1 => UniversitySearchScreen(vm: widget.universities, profileRepository: widget.profile),
+      2 => AiMatchesScreen(vm: _matches),
+      3 => OutreachScreen(vm: _outreach),
+      _ => _profile(),
+    };
+    return Scaffold(
+      appBar: (_tab == 1 || _tab == 3) ? null : AppBar(title: Text(_tab == 0 ? 'ScholarMatch' : tabs[_tab]),
+        actions: [
+          if (_tab == 2) IconButton(onPressed: () async { await _matches.load(); await _matches.openAll(); },
+            tooltip: 'Refresh matches', icon: const Icon(Icons.refresh)),
+          const SizedBox(width: 8),
+        ]),
+      body: page,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        onDestinationSelected: _selectTab,
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.search), selectedIcon: Icon(Icons.travel_explore), label: 'Explore'),
+          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'Matches'),
+          NavigationDestination(icon: Icon(Icons.mail_outline), selectedIcon: Icon(Icons.mail), label: 'Outreach'),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _matches.dispose(); _outreach.dispose();
+    super.dispose();
+  }
+}

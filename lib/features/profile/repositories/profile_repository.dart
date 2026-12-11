@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/profile_models.dart';
@@ -98,7 +100,24 @@ class ProfileRepository {
   }
 
   Future<Map<String, dynamic>> getCv() async => _object(await api.get('/cv'), 'cv');
-  Future<void> uploadCv(String path) async { await api.upload('/cv', 'file', path); }
+  /// Retains path-based uploads for existing callers.
+  Future<void> uploadCv(String path) async {
+    await api.upload('/cv', 'file', path);
+  }
+
+  /// Used by CvScreen on Android, where document picker paths may be temporary.
+  Future<Map<String, dynamic>> uploadCvData(
+    Uint8List bytes, {
+    required String fileName,
+  }) async {
+    final data = await api.uploadBytes(
+      '/cv',
+      'file',
+      bytes,
+      fileName: fileName,
+    );
+    return _object(data, 'cv');
+  }
   Future<List<int>> downloadCv() => api.download('/cv/download');
   Future<void> deleteCv() => api.action('DELETE', '/cv');
 
